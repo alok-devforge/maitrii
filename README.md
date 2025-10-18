@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🌍 Real-Time Location Tracking & Wildlife Alert System
+# 🌍 Maitri Real-Time Location Tracking & Wildlife Alert System
 
 <p align="center">
   <img src="https://img.shields.io/badge/Status-Live-brightgreen" alt="Status">
