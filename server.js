@@ -6,6 +6,7 @@ const io = socketio(server)
 const cors = require('cors')
 
 app.use(express.static(__dirname + "/public"));
+app.use(express.static(__dirname)); // Serve files from root directory
 
 // Allow requests from any origin for development and production
 const corsOptions = {

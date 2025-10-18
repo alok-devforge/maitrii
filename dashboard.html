@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wildlife Dashboard - UEM National Park</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.1.0/remixicon.css" integrity="sha512-dUOcWaHA4sUKJgO7lxAQ0ugZiWjiDraYNeNJeRKGOIpEq4vroj1DpKcS3jP0K4Js4v6bXk31AAxAxaYt3Oi9xw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+    <link rel="stylesheet" href="./styles/dashboard.css">
+</head>
+<body>
+    <!-- Top Navigation Bar -->
+    <nav class="dashboard-nav">
+        <div class="nav-left">
+            <div class="logo">
+                <i class="ri-leaf-line"></i>
+                <span>UEM Wildlife Dashboard</span>
+            </div>
+        </div>
+        <div class="nav-center">
+            <div class="live-indicator">
+                <span class="pulse-dot"></span>
+                <span>LIVE</span>
+            </div>
+        </div>
+        <div class="nav-right">
+            <button class="nav-btn" id="refresh-all" title="Refresh All Data">
+                <i class="ri-refresh-line"></i>
+            </button>
+            <button class="nav-btn" id="back-to-map" title="Back to Map">
+                <i class="ri-map-line"></i>
+                <span>Map View</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Dashboard Content -->
+    <div class="dashboard-container">
+        <!-- Stats Overview Section -->
+        <div class="stats-section">
+            <div class="stat-card">
+                <div class="stat-icon animals">
+                    <i class="ri-bear-smile-line"></i>
+                </div>
+                <div class="stat-content">
+                    <h3 id="total-animals-count">0</h3>
+                    <p>Total Animals</p>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon high-threat">
+                    <i class="ri-alert-line"></i>
+                </div>
+                <div class="stat-content">
+                    <h3 id="high-threat-animals">0</h3>
+                    <p>High Threat</p>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon medium-threat">
+                    <i class="ri-error-warning-line"></i>
+                </div>
+                <div class="stat-content">
+                    <h3 id="medium-threat-animals">0</h3>
+                    <p>Medium Threat</p>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon active">
+                    <i class="ri-radar-line"></i>
+                </div>
+                <div class="stat-content">
+                    <h3 id="active-animals-count">0</h3>
+                    <p>Active Now</p>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon visitors">
+                    <i class="ri-user-line"></i>
+                </div>
+                <div class="stat-content">
+                    <h3 id="total-visitors-count">0</h3>
+                    <p>Visitors</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter and Search Section -->
+        <div class="controls-section">
+            <div class="search-box">
+                <i class="ri-search-line"></i>
+                <input type="text" id="search-animals" placeholder="Search animals by name or type...">
+            </div>
+            <div class="filter-buttons">
+                <button class="filter-btn active" data-filter="all">All Animals</button>
+                <button class="filter-btn" data-filter="HIGH">High Threat</button>
+                <button class="filter-btn" data-filter="MEDIUM">Medium Threat</button>
+                <button class="filter-btn" data-filter="LOW">Low Threat</button>
+                <button class="filter-btn" data-filter="NONE">Safe</button>
+            </div>
+        </div>
+
+        <!-- Animals Grid Section -->
+        <div class="animals-section">
+            <div class="section-header">
+                <h2>Wildlife Tracking</h2>
+                <span class="last-updated">Last updated: <span id="last-update-time">Never</span></span>
+            </div>
+            
+            <div class="animals-grid" id="animals-grid">
+                <!-- Animal cards will be dynamically inserted here -->
+                <div class="loading-state">
+                    <i class="ri-loader-4-line spinning"></i>
+                    <p>Loading wildlife data...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Visitors Section -->
+        <div class="visitors-section">
+            <div class="section-header">
+                <h2>Active Visitors</h2>
+                <span class="visitor-count"><span id="visitor-count">0</span> online</span>
+            </div>
+            
+            <div class="visitors-grid" id="visitors-grid">
+                <div class="empty-state">
+                    <i class="ri-user-unfollow-line"></i>
+                    <p>No active visitors</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Animal Detail Modal -->
+    <div class="animal-detail-modal" id="animal-detail-modal">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <button class="close-modal" id="close-detail-modal">
+                <i class="ri-close-line"></i>
+            </button>
+            <div id="animal-detail-content">
+                <!-- Detail content will be dynamically inserted -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.js" integrity="sha512-tE1z+95+lMCGwy+9PnKgUSIeHhvioC9lMlI7rLWU0Ps3XTdjRygLcy4mLuL0JAoK4TLdQEyP0yOl/9dMOqpH/Q==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <script src="./scripts/coords.js"></script>
+    <script src="./scripts/methods.js"></script>
+    <script src="./scripts/dashboard.js"></script>
+</body>
+</html>

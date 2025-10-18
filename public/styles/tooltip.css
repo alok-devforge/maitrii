@@ -1,30 +1,91 @@
 /* Styles for username tooltips */
 
 .username-tooltip {
-    background-color: transparent;
-    border: none;
-    color: #333; /* Dark text color */
+    background-color: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    border-radius: 4px;
+    color: #333;
     font-weight: bold;
     padding: 2px 6px;
-    font-size: 14px; /* Slightly larger font for better visibility */
+    font-size: 12px;
     white-space: nowrap;
     z-index: 1000;
-    text-shadow: 
-        -1px -1px 0 #fff, 
-        1px -1px 0 #fff, 
-        -1px 1px 0 #fff, 
-        1px 1px 0 #fff; /* Text outline for better visibility on any background */
+    text-shadow: none;
     position: relative;
-    top: -5px; /* Move the tooltip slightly up from the marker */
+    top: -2px; /* Position right at the tip of the marker */
+    margin-top: 0;
+    margin-bottom: 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
 .username-tooltip:before {
     display: none; /* Hide the tooltip arrow */
 }
 
-/* Make sure tooltip is always on top */
+/* Make sure tooltip is always on top and positioned correctly */
 .leaflet-tooltip {
     z-index: 1000 !important;
     pointer-events: none; /* Allow clicking through the tooltip */
     opacity: 1 !important; /* Ensure tooltip is fully visible */
+}
+
+/* Specific positioning for username tooltips */
+.leaflet-tooltip.username-tooltip {
+    transform: translateY(-100%); /* Position exactly at the top of the marker */
+    margin-top: -8px; /* Fine-tune positioning to marker tip */
+}
+
+/* Custom User Marker Styles */
+.custom-user-marker {
+    background: transparent !important;
+    border: none !important;
+}
+
+.user-marker-container {
+    position: relative;
+    text-align: center;
+    width: 40px;
+    height: 50px;
+}
+
+.marker-pin {
+    width: 20px;
+    height: 20px;
+    background: #3388ff;
+    border: 2px solid white;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    margin: 0 auto 5px auto;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    position: relative;
+    top: 15px;
+}
+
+.marker-pin::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background: white;
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.marker-username {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 255, 255, 0.95);
+    color: #333;
+    font-size: 10px;
+    font-weight: bold;
+    padding: 1px 4px;
+    border-radius: 3px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    font-family: 'Lato', sans-serif;
 }

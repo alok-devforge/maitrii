@@ -38,6 +38,12 @@
                        <span class="nav-tooltip">Active Viewers</span>
                     </a>
                 </li>
+                <li class="nav-item add-animal-toggle" title="Add Animal Mode">
+                    <a href="#" onclick="return false;" id="add-animal-toggle">
+                       <i class="ri-add-circle-line"></i>
+                       <span class="nav-tooltip">Add Animal</span>
+                    </a>
+                </li>
             </ul>
         </div>
     </div>
@@ -63,6 +69,30 @@
             <i class="ri-shield-check-line"></i>
             <span class="threat-text">SAFE ZONE</span>
         </div>
+    </div>
+
+    <!-- Floating Safe Path Button -->
+    <div class="floating-safe-path-btn" id="floating-safe-path" title="Find Safest Path">
+        <i class="ri-route-line"></i>
+        <span>Safe Path</span>
+    </div>
+
+    <!-- Floating Reseed Button -->
+    <div class="floating-reseed-btn" id="floating-reseed" title="Reseed Animal Positions">
+        <i class="ri-refresh-line"></i>
+        <span>Reseed</span>
+    </div>
+
+    <!-- Floating Dashboard Button -->
+    <a href="dashboard.html" class="floating-dashboard-btn" id="floating-dashboard" title="Open Wildlife Dashboard">
+        <i class="ri-dashboard-line"></i>
+        <span>Dashboard</span>
+    </a>
+
+    <!-- Floating Add Animal Button -->
+    <div class="floating-add-animal-btn" id="floating-add-animal" title="Add New Animal">
+        <i class="ri-add-line"></i>
+        <span>Add Animal</span>
     </div>
 
     <!-- Real-time Animal Alerts -->
@@ -174,8 +204,54 @@
 </div>
   
 
-<!-- Wildlife Dashboard -->
+<!-- Wildlife Dashboard - Real-time Data -->
 <div class="wildlife-dashboard" id="wildlife-dashboard">
+    <div class="dashboard-header">
+        <h3><i class="ri-bear-smile-line"></i> Live Wildlife Dashboard</h3>
+        <div class="dashboard-controls">
+            <button class="refresh-data" id="refresh-dashboard" title="Refresh Data">
+                <i class="ri-refresh-line"></i>
+            </button>
+            <button class="close-dashboard"><i class="ri-close-line"></i></button>
+        </div>
+    </div>
+    <div class="dashboard-stats">
+        <div class="stat-box">
+            <div class="stat-icon"><i class="ri-eye-line"></i></div>
+            <div class="stat-info">
+                <span class="stat-value" id="total-animals">0</span>
+                <span class="stat-label">Total Animals</span>
+            </div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-icon danger"><i class="ri-alert-line"></i></div>
+            <div class="stat-info">
+                <span class="stat-value" id="high-threat-count">0</span>
+                <span class="stat-label">High Threat</span>
+            </div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-icon active"><i class="ri-radar-line"></i></div>
+            <div class="stat-info">
+                <span class="stat-value" id="active-animals">0</span>
+                <span class="stat-label">Active Now</span>
+            </div>
+        </div>
+    </div>
+    <div class="dashboard-content">
+        <div class="animal-grid" id="animals-grid">
+            <!-- Animal cards will be dynamically generated -->
+            <div class="loading-state">
+                <i class="ri-loader-4-line spinning"></i>
+                <p>Loading animal data...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Legacy static cards kept for reference -->
+<div style="display:none;">
+    <div class="wildlife-dashboard-old" id="wildlife-dashboard-old">
     <div class="dashboard-header">
         <h3><i class="ri-bear-smile-line"></i> Live Wildlife Dashboard</h3>
         <button class="close-dashboard"><i class="ri-close-line"></i></button>
@@ -445,6 +521,136 @@
     </div>
 </div>
     
+    <!-- Safe Path Modal -->
+    <div class="safe-path-modal" id="safe-path-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="ri-route-line"></i> Find Safest Path</h3>
+                <button class="close-modal" id="close-safe-path-modal">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="instruction-text"><strong>📍 Step 1:</strong> Your current location is shown below.<br><strong>🎯 Step 2:</strong> Click anywhere on the map to select your destination.</p>
+                
+                <div class="path-info" id="path-info">
+                    <div class="info-row">
+                        <span class="info-label">Your Location:</span>
+                        <span class="info-value" id="current-location">Loading...</span>
+                    </div>
+                    <div class="info-row destination-row" id="destination-row">
+                        <span class="info-label">Destination:</span>
+                        <span class="info-value" id="destination-location">👆 Click on map to select</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Distance:</span>
+                        <span class="info-value" id="path-distance">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Safety Level:</span>
+                        <span class="info-value" id="safety-level">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Nearby Threats:</span>
+                        <span class="info-value" id="nearby-threats">-</span>
+                    </div>
+                </div>
+                
+                <div class="modal-actions">
+                    <button class="btn-cancel" id="cancel-safe-path">Close</button>
+                    <button class="btn-submit" id="calculate-safe-path" style="display:none;">Calculate Path</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Animal Modal -->
+    <div class="add-animal-modal" id="add-animal-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="ri-add-circle-line"></i> Add New Animal</h3>
+                <button class="close-modal" id="close-add-animal-modal">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="add-animal-form">
+                    <input type="hidden" id="animal-lat" name="lat">
+                    <input type="hidden" id="animal-lon" name="lon">
+                    
+                    <div class="form-group">
+                        <label for="animal-name">Animal Name</label>
+                        <input type="text" id="animal-name" name="name" placeholder="e.g., Simba" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="animal-type">Animal Type</label>
+                        <select id="animal-type" name="type" required>
+                            <option value="">Select Type</option>
+                            <option value="tiger">Tiger 🐅</option>
+                            <option value="elephant">Elephant 🐘</option>
+                            <option value="leopard">Leopard 🐆</option>
+                            <option value="lion">Lion 🦁</option>
+                            <option value="slothBear">Sloth Bear 🐻</option>
+                            <option value="wildBoar">Wild Boar 🐗</option>
+                            <option value="muggerCrocodile">Mugger Crocodile 🐊</option>
+                            <option value="rhesusMonkey">Rhesus Monkey 🐒</option>
+                            <option value="spottedDeer">Spotted Deer 🦌</option>
+                            <option value="peacock">Peacock 🦚</option>
+                            <option value="rhinoHornbill">Rhino Hornbill 🦜</option>
+                            <option value="wolf">Wolf 🐺</option>
+                            <option value="rhino">Rhino 🦏</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="animal-scientific-name">Scientific Name</label>
+                        <input type="text" id="animal-scientific-name" name="scientificName" placeholder="e.g., Panthera leo">
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="animal-danger-radius">Danger Radius (m)</label>
+                            <input type="number" id="animal-danger-radius" name="dangerRadius" value="30" min="0" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="animal-warning-radius">Warning Radius (m)</label>
+                            <input type="number" id="animal-warning-radius" name="warningRadius" value="70" min="0" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="animal-threat-level">Threat Level</label>
+                        <select id="animal-threat-level" name="threatLevel" required>
+                            <option value="NONE">None (Safe)</option>
+                            <option value="LOW">Low</option>
+                            <option value="MEDIUM">Medium</option>
+                            <option value="HIGH" selected>High</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="animal-habitat">Habitat</label>
+                        <input type="text" id="animal-habitat" name="habitat" placeholder="e.g., Dense forest areas">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Coordinates (Click on map to set)</label>
+                        <div class="coordinates-display">
+                            <span id="display-coordinates">Click on map to select location</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="button" class="btn-cancel" id="cancel-add-animal">Cancel</button>
+                        <button type="submit" class="btn-submit">Add Animal</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.js" integrity="sha512-tE1z+95+lMCGwy+9PnKgUSIeHhvioC9lMlI7rLWU0Ps3XTdjRygLcy4mLuL0JAoK4TLdQEyP0yOl/9dMOqpH/Q==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     

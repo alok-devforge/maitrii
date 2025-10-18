@@ -17,8 +17,9 @@ function main(username, ulat, ulon) {
     reconnectionDelay: 1000
   });
 
-  // initializing
-  let map = L.map("map").setView([ulat, ulon], 14);
+  // initializing - make map global
+  window.map = L.map("map").setView([ulat, ulon], 14);
+  let map = window.map;  // Keep local reference for backward compatibility
   map.on('click', mapClick);
   console.log(ulat, ulon);
   
@@ -209,7 +210,8 @@ var polygonVisitor = L.polygon(visitorCenter, { color: "blue", fillColor: "light
   
 
   let liveSetView = false;
-  let present_destination = [ulat, ulon]; // Initialize with starting position
+  window.present_destination = [ulat, ulon]; // Initialize with starting position - make global
+  let present_destination = window.present_destination; // Keep local reference
   // Removed myposition handler as button is deleted
 
 
@@ -217,7 +219,8 @@ var polygonVisitor = L.polygon(visitorCenter, { color: "blue", fillColor: "light
     const lat = position.coords.latitude;
     const lon = position.coords.longitude;
     const acc = position.coords.accuracy;
-    present_destination = [lat, lon];
+    window.present_destination = [lat, lon];
+    present_destination = window.present_destination;
     if (liveSetView) {
       map.setView([data.lat, data.lon], 14);
     }
@@ -684,9 +687,18 @@ function toggleWildlifeDashboard() {
     
     if (wildlifeDashboardOpen) {
         dashboard.classList.add('active');
-        updateAnimalCards();
+        updateRealtimeDashboard();
+        // Start real-time updates
+        if (!dashboardUpdateInterval) {
+            dashboardUpdateInterval = setInterval(updateRealtimeDashboard, 2000); // Update every 2 seconds
+        }
     } else {
         dashboard.classList.remove('active');
+        // Stop real-time updates
+        if (dashboardUpdateInterval) {
+            clearInterval(dashboardUpdateInterval);
+            dashboardUpdateInterval = null;
+        }
     }
 }
 
@@ -695,8 +707,133 @@ function closeWildlifeDashboard() {
     if (dashboard) {
         dashboard.classList.remove('active');
         wildlifeDashboardOpen = false;
+        // Stop real-time updates
+        if (dashboardUpdateInterval) {
+            clearInterval(dashboardUpdateInterval);
+            dashboardUpdateInterval = null;
+        }
     }
 }
+
+// Real-time dashboard update function
+let dashboardUpdateInterval = null;
+
+function updateRealtimeDashboard() {
+    if (typeof animals === 'undefined') return;
+    
+    const animalsGrid = document.getElementById('animals-grid');
+    const totalAnimalsEl = document.getElementById('total-animals');
+    const highThreatEl = document.getElementById('high-threat-count');
+    const activeAnimalsEl = document.getElementById('active-animals');
+    
+    if (!animalsGrid) return;
+    
+    // Calculate statistics
+    const animalKeys = Object.keys(animals);
+    const totalAnimals = animalKeys.length;
+    const highThreatAnimals = animalKeys.filter(key => animals[key].threatLevel === 'HIGH').length;
+    const activeAnimals = animalKeys.filter(key => {
+        const timeSinceUpdate = Date.now() - animals[key].lastUpdate;
+        return timeSinceUpdate < 10000; // Active if updated in last 10 seconds
+    }).length;
+    
+    // Update stats
+    if (totalAnimalsEl) totalAnimalsEl.textContent = totalAnimals;
+    if (highThreatEl) highThreatEl.textContent = highThreatAnimals;
+    if (activeAnimalsEl) activeAnimalsEl.textContent = activeAnimals;
+    
+    // Clear and rebuild animal cards
+    animalsGrid.innerHTML = '';
+    
+    animalKeys.forEach(key => {
+        const animal = animals[key];
+        const timeSinceUpdate = Date.now() - animal.lastUpdate;
+        const isActive = timeSinceUpdate < 10000;
+        
+        // Calculate distance from user if available
+        let distanceInfo = '';
+        if (typeof present_destination !== 'undefined' && present_destination.length >= 2) {
+            const distance = calculateDistance(
+                present_destination[0], present_destination[1],
+                animal.currentPos[0], animal.currentPos[1]
+            );
+            distanceInfo = `<div class="distance-info"><i class="ri-map-pin-distance-line"></i> ${distance.toFixed(0)}m away</div>`;
+        }
+        
+        // Determine threat badge class
+        let threatClass = 'safe';
+        if (animal.threatLevel === 'HIGH') threatClass = 'high';
+        else if (animal.threatLevel === 'MEDIUM') threatClass = 'medium';
+        else if (animal.threatLevel === 'LOW') threatClass = 'low';
+        
+        const card = document.createElement('div');
+        card.className = `animal-card ${isActive ? 'active' : 'inactive'}`;
+        card.setAttribute('data-animal-id', animal.id);
+        card.innerHTML = `
+            <div class="card-header">
+                <div class="animal-icon">${animal.icon || '🐾'}</div>
+                <div class="animal-status-dot ${isActive ? 'active' : 'inactive'}"></div>
+            </div>
+            <div class="animal-info">
+                <h4>${animal.name}</h4>
+                <p class="animal-type">${animal.type}</p>
+                <p class="scientific-name">${animal.scientificName || 'Unknown'}</p>
+            </div>
+            <div class="animal-details">
+                <div class="detail-row">
+                    <span class="detail-label">Position:</span>
+                    <span class="detail-value">${animal.currentPos[0].toFixed(5)}, ${animal.currentPos[1].toFixed(5)}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Habitat:</span>
+                    <span class="detail-value">${animal.habitat || 'Unknown'}</span>
+                </div>
+                ${distanceInfo}
+                <div class="detail-row">
+                    <span class="detail-label">Danger Zone:</span>
+                    <span class="detail-value">${animal.dangerRadius}m / ${animal.warningRadius}m</span>
+                </div>
+            </div>
+            <div class="card-footer">
+                <span class="threat-badge ${threatClass}">${animal.threatLevel || 'NONE'}</span>
+                <button class="locate-btn" onclick="locateAnimalOnMap('${animal.id}')" title="Locate on Map">
+                    <i class="ri-map-pin-line"></i> Locate
+                </button>
+            </div>
+            <div class="last-update">Updated ${Math.floor(timeSinceUpdate / 1000)}s ago</div>
+        `;
+        
+        animalsGrid.appendChild(card);
+    });
+    
+    if (animalKeys.length === 0) {
+        animalsGrid.innerHTML = '<div class="empty-state"><i class="ri-emotion-sad-line"></i><p>No animals tracked yet</p></div>';
+    }
+}
+
+// Function to locate animal on map
+function locateAnimalOnMap(animalId) {
+    if (typeof animals === 'undefined' || typeof map === 'undefined') return;
+    
+    const animal = animals[animalId];
+    if (animal && animal.currentPos) {
+        map.setView(animal.currentPos, 18);
+        
+        // Close dashboard
+        closeWildlifeDashboard();
+        
+        // Show popup on animal marker
+        const marker = animalMarkers[animalId];
+        if (marker) {
+            marker.openPopup();
+        }
+        
+        wildlifeAlert(`Located ${animal.name} on map`, 'info');
+    }
+}
+
+// Make function globally accessible
+window.locateAnimalOnMap = locateAnimalOnMap;
 
 // Toggle park info panel
 function toggleParkInfoPanel() {
@@ -1111,4 +1248,300 @@ if (typeof document !== 'undefined') {
     const styleSheet = document.createElement('style');
     styleSheet.textContent = alertStyles;
     document.head.appendChild(styleSheet);
+}
+
+// Initialize Add Animal Mode functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const addAnimalToggle = document.getElementById('add-animal-toggle');
+    const floatingAddAnimal = document.getElementById('floating-add-animal');
+    const floatingDashboard = document.getElementById('floating-dashboard');
+    const floatingReseed = document.getElementById('floating-reseed');
+    const closeModalBtn = document.getElementById('close-add-animal-modal');
+    const cancelBtn = document.getElementById('cancel-add-animal');
+    const addAnimalForm = document.getElementById('add-animal-form');
+    const refreshDashboard = document.getElementById('refresh-dashboard');
+    
+    // Function to toggle add animal mode
+    function toggleAddAnimalMode() {
+        window.addAnimalMode = !window.addAnimalMode;
+        
+        console.log('Add animal mode toggled:', window.addAnimalMode);
+        
+        if (window.addAnimalMode) {
+            if (addAnimalToggle) {
+                addAnimalToggle.classList.add('active');
+                addAnimalToggle.style.background = 'rgba(76, 175, 80, 0.2)';
+            }
+            if (floatingAddAnimal) {
+                floatingAddAnimal.classList.add('active');
+            }
+            wildlifeAlert('Click on the map to add a new animal', 'info');
+            if (typeof map !== 'undefined') {
+                map.getContainer().style.cursor = 'crosshair';
+            }
+        } else {
+            if (addAnimalToggle) {
+                addAnimalToggle.classList.remove('active');
+                addAnimalToggle.style.background = '';
+            }
+            if (floatingAddAnimal) {
+                floatingAddAnimal.classList.remove('active');
+            }
+            if (typeof map !== 'undefined') {
+                map.getContainer().style.cursor = '';
+            }
+        }
+    }
+    
+    // Toggle add animal mode - Nav button
+    if (addAnimalToggle) {
+        addAnimalToggle.addEventListener('click', function(e) {
+            e.preventDefault();
+            toggleAddAnimalMode();
+        });
+    }
+    
+    // Toggle add animal mode - Floating button
+    if (floatingAddAnimal) {
+        floatingAddAnimal.addEventListener('click', function(e) {
+            e.preventDefault();
+            toggleAddAnimalMode();
+        });
+    }
+    
+    // Toggle dashboard - Floating button (navigate to dashboard page)
+    if (floatingDashboard) {
+        floatingDashboard.addEventListener('click', function(e) {
+            e.preventDefault();
+            window.location.href = 'dashboard.html';
+        });
+    }
+    
+    // Safe Path button
+    const floatingSafePath = document.getElementById('floating-safe-path');
+    console.log('Safe Path button found:', floatingSafePath);
+    if (floatingSafePath) {
+        floatingSafePath.addEventListener('click', function(e) {
+            console.log('Safe Path button clicked!');
+            e.preventDefault();
+            window.safePathMode = true;
+            if (typeof window.showSafePathModal === 'function') {
+                window.showSafePathModal();
+            } else {
+                console.error('showSafePathModal function not found');
+            }
+            const mapObj = window.map || (typeof map !== 'undefined' ? map : null);
+            if (mapObj) {
+                mapObj.getContainer().style.cursor = 'crosshair';
+            }
+            wildlifeAlert('Click on the map to select your destination', 'info');
+        });
+    } else {
+        console.error('Safe Path button not found in DOM');
+    }
+    
+    // Close safe path modal
+    const closeSafePathBtn = document.getElementById('close-safe-path-modal');
+    if (closeSafePathBtn) {
+        closeSafePathBtn.addEventListener('click', function() {
+            if (typeof window.closeSafePathModal === 'function') {
+                window.closeSafePathModal();
+            }
+        });
+    }
+    
+    const cancelSafePathBtn = document.getElementById('cancel-safe-path');
+    if (cancelSafePathBtn) {
+        cancelSafePathBtn.addEventListener('click', function() {
+            if (typeof window.closeSafePathModal === 'function') {
+                window.closeSafePathModal();
+            }
+        });
+    }
+    
+    // Calculate safe path button
+    const calculatePathBtn = document.getElementById('calculate-safe-path');
+    if (calculatePathBtn) {
+        calculatePathBtn.addEventListener('click', function() {
+            if (window.selectedDestination && typeof present_destination !== 'undefined') {
+                const pathData = calculateSafestPath(present_destination, window.selectedDestination);
+                
+                const mapObj = window.map || (typeof map !== 'undefined' ? map : null);
+                
+                if (pathData && mapObj) {
+                    // Remove old path line
+                    if (window.safePathLine) {
+                        mapObj.removeLayer(window.safePathLine);
+                    }
+                    
+                    // Draw new path
+                    window.safePathLine = L.polyline(pathData.waypoints, {
+                        color: pathData.safetyColor,
+                        weight: 4,
+                        opacity: 0.7,
+                        dashArray: '10, 5'
+                    }).addTo(mapObj);
+                    
+                    // Update UI
+                    document.getElementById('path-distance').textContent = `${pathData.totalDistance.toFixed(0)}m`;
+                    document.getElementById('safety-level').innerHTML = 
+                        `<span style="color: ${pathData.safetyColor}; font-weight: bold;">${pathData.safetyLevel}</span>`;
+                    
+                    if (pathData.threatsNearPath.length > 0) {
+                        const threatList = pathData.threatsNearPath.map(t => 
+                            `${t.name} (${t.type}) - ${t.threatLevel}`
+                        ).join('<br>');
+                        document.getElementById('nearby-threats').innerHTML = threatList;
+                    } else {
+                        document.getElementById('nearby-threats').textContent = 'None detected ✓';
+                    }
+                    
+                    wildlifeAlert(`Path calculated! Safety: ${pathData.safetyLevel}`, 'info');
+                    
+                    // Zoom to fit path
+                    mapObj.fitBounds(window.safePathLine.getBounds(), { padding: [50, 50] });
+                }
+            }
+        });
+    }
+    
+    // Reseed button - Randomize all animal positions
+    if (floatingReseed) {
+        floatingReseed.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (typeof seedAnimalPositions === 'function') {
+                // Animate the button
+                this.classList.add('spinning-btn');
+                
+                // Reseed positions
+                seedAnimalPositions();
+                
+                // Re-render animals on map
+                if (typeof renderAnimals === 'function') {
+                    renderAnimals();
+                }
+                
+                // Show notification
+                wildlifeAlert('All animals reseeded to new positions!', 'info');
+                
+                // Remove animation
+                setTimeout(() => {
+                    this.classList.remove('spinning-btn');
+                }, 1000);
+            }
+        });
+    }
+    
+    // Check if we need to focus on a specific animal from dashboard
+    const focusAnimalId = sessionStorage.getItem('focusAnimalId');
+    if (focusAnimalId) {
+        sessionStorage.removeItem('focusAnimalId');
+        // Wait for map and animals to load
+        setTimeout(() => {
+            if (typeof animals !== 'undefined' && animals[focusAnimalId]) {
+                const animal = animals[focusAnimalId];
+                if (typeof map !== 'undefined' && animal.currentPos) {
+                    map.setView(animal.currentPos, 18);
+                    
+                    // Open animal marker popup if exists
+                    if (typeof animalMarkers !== 'undefined' && animalMarkers[focusAnimalId]) {
+                        animalMarkers[focusAnimalId].openPopup();
+                    }
+                    
+                    wildlifeAlert(`Focused on ${animal.name} the ${animal.type}`, 'info');
+                }
+            }
+        }, 2000);
+    }
+    
+    // Refresh dashboard data
+    if (refreshDashboard) {
+        refreshDashboard.addEventListener('click', function(e) {
+            e.preventDefault();
+            updateRealtimeDashboard();
+            wildlifeAlert('Dashboard data refreshed', 'info');
+        });
+    }
+    
+    // Close modal handlers
+    if (closeModalBtn) {
+        closeModalBtn.addEventListener('click', closeAddAnimalModal);
+    }
+    
+    if (cancelBtn) {
+        cancelBtn.addEventListener('click', closeAddAnimalModal);
+    }
+    
+    // Handle form submission
+    if (addAnimalForm) {
+        addAnimalForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const animalData = {
+                id: `${formData.get('type')}_${Date.now()}`,
+                name: formData.get('name'),
+                type: formData.get('type'),
+                icon: getAnimalIconByType(formData.get('type')),
+                scientificName: formData.get('scientificName') || 'Unknown',
+                currentPos: [parseFloat(formData.get('lat')), parseFloat(formData.get('lon'))],
+                territory: generateTerritory(parseFloat(formData.get('lat')), parseFloat(formData.get('lon'))),
+                speed: 0.00012,
+                lastUpdate: Date.now(),
+                direction: Math.random() * 2 * Math.PI,
+                dangerRadius: parseInt(formData.get('dangerRadius')),
+                warningRadius: parseInt(formData.get('warningRadius')),
+                threatLevel: formData.get('threatLevel'),
+                habitat: formData.get('habitat') || 'Various habitats'
+            };
+            
+            // Add animal to the animals object
+            if (typeof animals !== 'undefined') {
+                animals[animalData.id] = animalData;
+                wildlifeAlert(`${animalData.name} the ${animalData.type} has been added successfully!`, 'info');
+                
+                // Immediately render the new animal
+                if (typeof renderAnimals === 'function') {
+                    renderAnimals();
+                }
+                
+                // Update dashboard if open
+                if (wildlifeDashboardOpen) {
+                    updateAnimalCards();
+                }
+            }
+            
+            // Close modal and reset
+            closeAddAnimalModal();
+            
+            // Turn off add animal mode
+            window.addAnimalMode = false;
+            if (addAnimalToggle) {
+                addAnimalToggle.classList.remove('active');
+                addAnimalToggle.style.background = '';
+            }
+            const floatingBtn = document.getElementById('floating-add-animal');
+            if (floatingBtn) {
+                floatingBtn.classList.remove('active');
+            }
+            if (typeof map !== 'undefined') {
+                map.getContainer().style.cursor = '';
+            }
+        });
+    }
+});
+
+// Function to generate territory around a point
+function generateTerritory(centerLat, centerLon, radiusInDegrees = 0.001) {
+    const territory = [];
+    const points = 8; // octagon
+    
+    for (let i = 0; i < points; i++) {
+        const angle = (i / points) * 2 * Math.PI;
+        const lat = centerLat + radiusInDegrees * Math.cos(angle);
+        const lon = centerLon + radiusInDegrees * Math.sin(angle);
+        territory.push([lat, lon]);
+    }
+    
+    return territory;
 }

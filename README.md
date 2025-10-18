@@ -56,8 +56,13 @@ This cutting-edge project leverages **WebSocket technology** to provide real-tim
 - **🗺️ Interactive map interface** with multiple view modes
 - **🏞️ Multi-zone monitoring** including park boundaries and visitor centers
 - **🔔 Real-time safety notifications** with customizable alert levels
-- **📊 Live dashboard** with visitor statistics and wildlife monitoring
+- **📊 Full-page dashboard** with live statistics and wildlife monitoring
 - **🎨 Modern responsive UI** with smooth animations and transitions
+- **🛡️ Dynamic Safe Path Navigation** with real-time route optimization
+- **🔄 Auto-seed functionality** for randomized animal positioning
+- **➕ Add animals dynamically** via interactive map interface
+- **🎯 Smart pathfinding algorithm** avoiding dangerous animals
+- **⚡ Real-time path updates** adapting to moving threats every 2 seconds
 
 ## 🛠️ Technology Stack
 
@@ -74,11 +79,23 @@ This cutting-edge project leverages **WebSocket technology** to provide real-tim
 | **Node.js** | Server Runtime | v18+ |
 | **Express.js** | Web Framework | v4.18+ |
 | **Socket.IO** | WebSocket Communication | v4.7+ |
-| **Leaflet.js** | Interactive Maps | Latest |
+| **Leaflet.js** | Interactive Maps | v1.9.4 |
 | **OpenStreetMap** | Map Data Provider | - |
 | **Geolocation API** | GPS Tracking | Browser Native |
+| **Toastify.js** | Notification System | Latest |
+| **Animate.css** | CSS Animations | v4.1+ |
+| **Remix Icon** | Icon Library | v4.1+ |
 
 </div>
+
+### 🧠 Algorithms & Techniques
+
+- **Custom Pathfinding Algorithm**: Hybrid greedy best-first search with multi-directional evaluation
+- **Real-time Optimization**: Path recalculation every 2 seconds
+- **Dynamic Obstacle Avoidance**: Routes around moving dangerous animals
+- **Path Smoothing**: Post-processing to remove unnecessary waypoints
+- **Adaptive Step Sizing**: Variable waypoint spacing based on threat proximity
+- **Multi-factor Scoring**: Balances safety (2x weight), progress, and directness
 
 ## 🦌 Wildlife Simulation System
 
@@ -220,6 +237,42 @@ npm start
 4. **👤 Enter name**: Input your name to join the tracking system
 5. **🦌 Monitor wildlife**: View real-time animal locations and receive alerts
 
+### 🎮 Interactive Features
+
+<div align="center">
+
+| Feature | Button | Description |
+|:---:|:---:|:---:|
+| **🛡️ Safe Path** | Purple | Calculate safest route avoiding dangerous animals |
+| **🔄 Reseed** | Pink | Randomize all animal positions |
+| **📊 Dashboard** | Blue | View comprehensive wildlife statistics |
+| **➕ Add Animal** | Green | Add new animals to the park |
+
+</div>
+
+#### 🛡️ Safe Path Navigation System
+
+The **Smart Pathfinding** feature uses an advanced algorithm to calculate the safest route:
+
+- **🎯 Real-time route calculation** - Updates every 2 seconds as animals move
+- **🚫 Obstacle avoidance** - Routes around high-threat animals (tigers, leopards, etc.)
+- **📏 Multi-factor scoring** - Balances safety, distance, and directness
+- **🎨 Color-coded paths**:
+  - 🟢 **Green** = SAFE (>150m from threats)
+  - 🟡 **Yellow** = MODERATE (100-150m from threats)
+  - 🟠 **Orange** = CAUTION (50-100m from threats)
+  - 🔴 **Red** = DANGEROUS (<50m from threats)
+- **📊 Live statistics** - Distance, safety level, and nearby threats
+- **🔄 Path smoothing** - Optimized waypoints for natural routes
+
+**How to use:**
+1. Click the **purple "Safe Path"** button
+2. Your current location is shown automatically
+3. Click anywhere on the map to set your destination
+4. The system calculates and displays the safest route instantly
+5. Path updates in real-time as animals move
+6. Follow the colored line to reach your destination safely
+
 ### 📁 Project Structure
 
 ```
@@ -227,18 +280,25 @@ npm start
 ├── 📄 server.js              # Main server file (Express + Socket.IO)
 ├── 📄 package.json           # Dependencies and scripts
 ├── 📄 Procfile              # Deployment configuration
-├── 📄 index.html            # Main HTML file
+├── 📄 index.html            # Main map interface
+├── 📄 dashboard.html        # Full-page dashboard
 ├── 📂 public/               # Client-side assets
 │   ├── 📂 images/           # Image assets
 │   ├── 📂 scripts/          # JavaScript files
 │   │   ├── 📄 script.js     # Main application logic
-│   │   ├── 📄 methods.js    # Utility functions
-│   │   ├── 📄 coords.js     # Park boundaries & coordinates
+│   │   ├── 📄 methods.js    # Utility functions & safe path algorithm
+│   │   ├── 📄 coords.js     # Park boundaries & animal data
 │   │   ├── 📄 control.js    # UI controls & interactions
+│   │   ├── 📄 dashboard.js  # Dashboard functionality
+│   │   ├── 📄 addAnimal.js  # Add animal functionality
+│   │   ├── 📄 animalManager.js # Animal management
+│   │   ├── 📄 pathfinding.js # Advanced pathfinding algorithms
 │   │   └── 📄 userMarkers.js # User marker management
 │   └── 📂 styles/           # CSS stylesheets
 │       ├── 📄 style.css     # Main styles
+│       ├── 📄 dashboard.css # Dashboard styles
 │       ├── 📄 modern-panels.css # Panel styles
+│       ├── 📄 animalManager.css # Animal manager styles
 │       └── 📄 tooltip.css   # Tooltip styles
 └── 📄 README.md             # Project documentation
 ```

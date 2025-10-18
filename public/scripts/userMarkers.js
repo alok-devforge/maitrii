@@ -11,17 +11,21 @@ let userMarkerManager = {
         const lat = userData.lat;
         const lon = userData.lon;
         
-        // Create the marker with default Leaflet icon
-        // Using default Leaflet icon for consistency
-        const userIcon = new L.Icon.Default();
+        // Create custom marker with username overlay instead of tooltip
+        const markerHtml = `
+            <div class="user-marker-container">
+                <div class="marker-pin"></div>
+                <div class="marker-username">${username}</div>
+            </div>
+        `;
         
-        // Create tooltip for username (only for other users, not current user)
-        const userTooltip = L.tooltip({
-            permanent: true,
-            direction: 'top',
-            className: 'username-tooltip',
-            offset: [0, -30] // Position tooltip above the marker
-        }).setContent(username);
+        const customIcon = L.divIcon({
+            html: markerHtml,
+            className: 'custom-user-marker',
+            iconSize: [40, 50],
+            iconAnchor: [20, 50],
+            popupAnchor: [0, -50]
+        });
         
         // Create popup content
         const popupContent = `
@@ -37,15 +41,25 @@ let userMarkerManager = {
         if (this.markers[id]) {
             this.markers[id].setLatLng([lat, lon]);
             this.markers[id].setPopupContent(popupContent);
-            // Update tooltip content
-            if (this.markers[id].getTooltip()) {
-                this.markers[id].getTooltip().setContent(username);
-            }
+            // Update the marker icon with new username
+            const updatedMarkerHtml = `
+                <div class="user-marker-container">
+                    <div class="marker-pin"></div>
+                    <div class="marker-username">${username}</div>
+                </div>
+            `;
+            const updatedIcon = L.divIcon({
+                html: updatedMarkerHtml,
+                className: 'custom-user-marker',
+                iconSize: [40, 50],
+                iconAnchor: [20, 50],
+                popupAnchor: [0, -50]
+            });
+            this.markers[id].setIcon(updatedIcon);
         } 
         // Otherwise create a new marker
         else {
-            this.markers[id] = L.marker([lat, lon], { icon: userIcon })
-                .bindTooltip(userTooltip)
+            this.markers[id] = L.marker([lat, lon], { icon: customIcon })
                 .addTo(map)
                 .bindPopup(popupContent);
             

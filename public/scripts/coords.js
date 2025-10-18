@@ -369,3 +369,64 @@ const animals = {
         habitat: 'Dense undergrowth and muddy areas'
     }
 };
+
+// Make animals globally accessible
+if (typeof window !== 'undefined') {
+    window.animals = animals;
+}
+
+// Seed functionality for random animal coordinates
+function generateRandomPosition() {
+    // Generate random position within the park boundaries
+    const minLat = 22.5490;
+    const maxLat = 22.5750;
+    const minLon = 88.4878;
+    const maxLon = 88.5138;
+    
+    const lat = minLat + Math.random() * (maxLat - minLat);
+    const lon = minLon + Math.random() * (maxLon - minLon);
+    
+    return [lat, lon];
+}
+
+function generateTerritoryAroundPosition(centerLat, centerLon, radiusInDegrees = 0.001) {
+    const territory = [];
+    const points = 8; // octagon
+    
+    for (let i = 0; i < points; i++) {
+        const angle = (i / points) * 2 * Math.PI;
+        const lat = centerLat + radiusInDegrees * Math.cos(angle);
+        const lon = centerLon + radiusInDegrees * Math.sin(angle);
+        territory.push([lat, lon]);
+    }
+    
+    return territory;
+}
+
+function seedAnimalPositions() {
+    console.log('Seeding animal positions...');
+    
+    for (let key in animals) {
+        const newPos = generateRandomPosition();
+        animals[key].currentPos = newPos;
+        animals[key].territory = generateTerritoryAroundPosition(newPos[0], newPos[1]);
+        animals[key].lastUpdate = Date.now();
+        animals[key].direction = Math.random() * 2 * Math.PI;
+    }
+    
+    console.log('All animals reseeded to new positions');
+    return animals;
+}
+
+// Auto-seed on page load
+if (typeof window !== 'undefined') {
+    window.seedAnimalPositions = seedAnimalPositions;
+    
+    // Check if this is first load or a refresh
+    const hasSeeded = sessionStorage.getItem('animalsSeeded');
+    if (!hasSeeded) {
+        seedAnimalPositions();
+        sessionStorage.setItem('animalsSeeded', 'true');
+        console.log('Initial seed completed');
+    }
+}
